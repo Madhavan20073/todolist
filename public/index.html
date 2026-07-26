@@ -1,0 +1,64 @@
+
+<!DOCTYPE html>
+<html><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Professional Task Manager</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css" rel="stylesheet">
+</head>
+<body class="bg-slate-100">
+<div class="flex min-h-screen">
+<aside class="w-64 bg-slate-900 text-white p-6">
+<h1 class="text-2xl font-bold mb-8">Task Manager</h1>
+<nav class="space-y-3">
+<div class="p-2 bg-slate-800 rounded">Dashboard</div>
+<div class="p-2">All Tasks</div>
+</nav>
+</aside>
+<main class="flex-1 p-8">
+<div class="flex justify-between items-center mb-6">
+<h2 class="text-3xl font-bold">Dashboard</h2>
+<input id="search" class="border rounded-lg px-3 py-2 w-72" placeholder="Search...">
+</div>
+<div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+<div class="bg-white p-4 rounded-xl shadow"><div>Total</div><div id="total" class="text-3xl font-bold">0</div></div>
+<div class="bg-white p-4 rounded-xl shadow"><div>Pending</div><div id="pending" class="text-3xl font-bold">0</div></div>
+<div class="bg-white p-4 rounded-xl shadow"><div>Progress</div><div id="progress" class="text-3xl font-bold">0</div></div>
+<div class="bg-white p-4 rounded-xl shadow"><div>Completed</div><div id="completed" class="text-3xl font-bold">0</div></div>
+</div>
+<form id="taskForm" class="bg-white rounded-xl shadow p-5 mb-6 grid md:grid-cols-5 gap-3">
+<input id="title" required class="border p-2 rounded" placeholder="Title">
+<input id="description" class="border p-2 rounded" placeholder="Description">
+<select id="priority" class="border p-2 rounded"><option>low</option><option selected>medium</option><option>high</option></select>
+<select id="status" class="border p-2 rounded"><option selected>pending</option><option value="in-progress">in-progress</option><option>completed</option></select>
+<button class="bg-blue-600 text-white rounded">Add Task</button>
+</form>
+<table class="w-full bg-white rounded-xl shadow overflow-hidden">
+<thead class="bg-slate-200"><tr><th class="p-3">Task</th><th>Priority</th><th>Status</th><th>Actions</th></tr></thead>
+<tbody id="taskList"></tbody></table>
+</main></div>
+<script>
+const API='/api/tasks';let all=[];
+async function load(){const r=await fetch(API);all=await r.json();render();}
+function badge(v,t){return `<span class="px-2 py-1 rounded text-xs ${t}">${v}</span>`}
+function render(){
+const q=search.value.toLowerCase();
+const arr=all.filter(x=>x.title.toLowerCase().includes(q));
+taskList.innerHTML='';
+let p=0,pr=0,c=0;
+arr.forEach(x=>{
+if(x.status==='pending')p++; else if(x.status==='in-progress')pr++; else if(x.status==='completed')c++;
+taskList.innerHTML+=`<tr class="border-t"><td class="p-3">${x.title}<div class='text-xs text-gray-500'>${x.description||''}</div></td>
+<td>${badge(x.priority,x.priority=='high'?'bg-red-100':'bg-yellow-100')}</td>
+<td><select onchange="upd('${x._id}',this.value)" class="border rounded">
+<option ${x.status=='pending'?'selected':''}>pending</option>
+<option value="in-progress" ${x.status=='in-progress'?'selected':''}>in-progress</option>
+<option ${x.status=='completed'?'selected':''}>completed</option></select></td>
+<td><button onclick="delTask('${x._id}')" class="text-red-600"><i class="fa fa-trash"></i></button></td></tr>`;
+});
+total.textContent=arr.length;pending.textContent=p;progress.textContent=pr;completed.textContent=c;
+}
+taskForm.onsubmit=async e=>{e.preventDefault();await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({title:title.value,description:description.value,priority:priority.value,status:status.value})});taskForm.reset();load();}
+async function upd(id,s){await fetch(API+'/'+id,{method:'PUT',headers:{'Content-Type':'application/json'},body:JSON.stringify({status:s})});load();}
+async function delTask(id){if(confirm('Delete?')){await fetch(API+'/'+id,{method:'DELETE'});load();}}
+search.oninput=render;load();
+</script></body></html>
